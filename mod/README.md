@@ -12,6 +12,21 @@
 > v6 中和整条链（4 个方法全部恒空/恒 false），客户端不再自我阻断任何地区，
 > 配合已有的地区伪装（ID 身份），任何 IP 都能进入并刷视频。
 
+> **v7 更新（2026-12-06）**：修复 v6b 实测仍弹窗 + 断网的两个根因。
+> ① **断网根因（v6b 教训的最终修正）**：v6b 给 `setNativeHardBlockConfig`
+> 传的是**空 ArrayList**，但原版在"无配置"时传的是 **null**——native 层把
+> "非 null 的空允许列表"理解为"允许清单为空 → 全部拦截"，导致所有请求失败
+> （"网络无法连接"）。v7 恢复原版实现并在无配置态传 `(false,false,false,null,null)`，
+> 与原版未下发配置时的行为**逐参数一致**，orbu 初始化路径完整保留。
+> ② **弹窗根因（新定位）**：弹窗并非来自硬阻断链，而是来自 **changeregion SDK**
+> 的门禁链：启动任务请求 `settings/region_info` → 服务端返回
+> `{enable, localizedCountry, redirectUrl, statusEvent}` →
+> `X/6EB.shouldShowEntrance` → `PNSChangeRegionServiceImpl.LC()` 放行 →
+> 弹出"此地区不可用/下载 TikTok"。v7 中和该链 7 个方法：
+> `PNSChangeRegionServiceImpl.LC/LII/LCI/LFF` 恒 false / no-op，
+> `X/6EB.LC(shouldShowEntrance)` 恒 false、`L/LBL`（region_info 拉取与写入）no-op。
+> **未改动** `StoreRegionInterceptor`（请求参数完整性）与登录/注册功能。
+>
 > **v6b 修复（2026-12-06）**：v6 曾把 \`setNativeHardBlockConfig\` 整个 no-op，
 > 但该调用走 orbu/pumbaa 安全 SDK 的初始化路径，跳过会影响请求签名 → 全部请求失败
 > （"网络无法连接"）。v6b 改为**恢复原始实现 + 显式传 false/false/false/空列表/空列表**
