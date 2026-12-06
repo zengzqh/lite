@@ -275,6 +275,28 @@ def get_android_attr(node, pool, attr_name):
     return None
 
 
+def set_manifest_version(ax, code, name):
+    """Bump android:versionCode (INT) and android:versionName (STRING) on <manifest>."""
+    pool = ax.pool
+    mi = None
+    for i, n in enumerate(ax.nodes):
+        if n.typ == RES_XML_START_ELEMENT_TYPE and n.payload.get("name") == pool.index_of("manifest"):
+            mi = i; break
+    assert mi is not None, "manifest tag not found"
+    node = ax.nodes[mi]
+    a_code = get_android_attr(node, pool, "versionCode")
+    a_name = get_android_attr(node, pool, "versionName")
+    assert a_code is not None and a_name is not None
+    assert a_code.dtype == 0x10, hex(a_code.dtype)   # INT_DEC
+    assert a_name.dtype == 3, hex(a_name.dtype)      # STRING
+    a_code.data = int(code)
+    if a_code.raw == a_code.data:                    # some writers mirror raw
+        a_code.raw = int(code)
+    idx = pool.add(name)
+    a_name.raw = idx
+    a_name.data = idx
+
+
 def patch_manifest(data, new_application, receiver_cls, actions):
     """Set application android:name; add an exported=false receiver with the
     given intent-filter actions. Returns new binary AXML bytes."""
@@ -379,14 +401,24 @@ def patch_manifest(data, new_application, receiver_cls, actions):
 
 
 def main():
-    src = sys.argv[1]
-    dst = sys.argv[2]
-    data = open(src, "rb").read()
+    import argparse
+    ap = argparse.ArgumentParser()
+    ap.add_argument("src")
+    ap.add_argument("dst")
+    ap.add_argument("--version-code", default=None)
+    ap.add_argument("--version-name", default=None)
+    args = ap.parse_args()
+    data = open(args.src, "rb").read()
 
     # round-trip check first: re-serialize untouched tree must decode identically
-    ax = parse_axml(data)
-    rt = serialize_axml(ax)
-    open(dst + ".rt", "wb").write(rt)
+    ax0 = parse_axml(data)
+    rt = serialize_axml(ax0)
+    open(args.dst + ".rt", "wb").write(rt)
+
+    if args.version_code or args.version_name:
+        axv = parse_axml(data)
+        set_manifest_version(axv, args.version_code, args.version_name)
+        data = serialize_axml(axv)
 
     out = patch_manifest(
         data,
@@ -396,8 +428,8 @@ def main():
          "android.intent.action.MY_PACKAGE_REPLACED",
          "bin.mt.janitor.ALARM"],
     )
-    open(dst, "wb").write(out)
-    print("written", dst, len(out), "bytes (roundtrip:", len(rt), "bytes)")
+    open(args.dst, "wb").write(out)
+    print("written", args.dst, len(out), "bytes (roundtrip:", len(rt), "bytes)")
 
 
 if __name__ == "__main__":

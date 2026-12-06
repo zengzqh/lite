@@ -3,6 +3,13 @@
 针对 `com.tiktok.lite.go`（TikTok Lite GO 45.0.56，MT 签名杀手修改版）的二次修改：
 **解决使用久了存储空间持续膨胀的问题**（缓存只增不减）。
 
+
+> **v3 更新（2026-12-06）**：修复“无法登录/访问频繁/注册提示版本过低”。
+> 根因：底包 45.0.56 已被 TikTok 服务端列入过旧版本（最新版为 48.1.51，2026-12-04 发布）。
+> v3 将版本号整体伪装为最新版 **48.1.51 (481051)**：manifest versionCode/versionName +
+> 全部 3 处 dex 版本字符串（classes.dex 1 处、classes3.dex 2 处），保持上报一致。
+> 其余与 v2 完全相同；原版 13,783 + 10,892 个类经逐指令比对 0 差异（版本字符串除外）。
+
 > **v2 重要修复**：v1 曾把 Application 入口改为继承 `ShellApplication` 的新类，
 > 但 `ShellApplication` 是 **`final` 类**（另有一处 Log.i 寄存器数错误），导致 ART
 > 验证失败、启动即闪退。v2 改为不改入口类、在 `ShellApplication.onCreate` 内注入
@@ -58,5 +65,6 @@ java -jar apksigner.jar sign --ks mod/tools/mod-signkey.p12 \
 ## 安装说明
 
 - 与本系列之前的版本签名一致，可直接覆盖安装
+- 版本号伪装为 48.1.51：仅用于绕过服务端“版本过低”拦截；如后续 TikTok 要求更高版本，需提供更新的底包重新制作
 - 与**原修改版**（原作者密钥）签名不同，需先卸载原版再安装
 - Android 5.0+，仅 arm64-v8a（与原包一致）

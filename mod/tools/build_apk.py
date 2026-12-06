@@ -73,6 +73,8 @@ def collect_entries():
     # v2: classes15.dex 保持原字节（签名杀手绝不动）；
     #     清理器放入新的 classes16.dex；
     #     classes3.dex 由 classes3_orig 重建（仅 onCreate 注入）。
+    entries["classes.dex"] = open(
+        os.path.join(WORK, "classes1_new.dex"), "rb").read()
     entries["classes3.dex"] = open(
         os.path.join(WORK, "classes3_new.dex"), "rb").read()
     entries["classes16.dex"] = open(
