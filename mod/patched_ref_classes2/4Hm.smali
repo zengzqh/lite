@@ -1,0 +1,42 @@
+.class public final LX/4Hm;
+.super Ljava/lang/Object;
+.source "SourceFile"
+
+
+# static fields
+.field public static volatile L:Lcom/orbu/core/init/HardBlockConfig;
+
+.field public static LB:Ljava/lang/String;
+
+.field public static LBL:Z
+
+
+# direct methods
+.method public static constructor <clinit>()V
+    .registers 0
+
+    return-void
+.end method
+
+# patched v6: never arm native network hard-block
+.method public static L()V
+    .registers 1
+
+    return-void
+.end method
+
+# patched v6: no domain/zone is hard-blocked
+.method public static LB(LX/ACs;)Z
+    .registers 1
+
+    const/4 v0, 0x0
+
+    return v0
+.end method
+
+# patched v6: hard-block evaluator neutralized (all regions allowed)
+.method public static LC()V
+    .registers 1
+
+    return-void
+.end method

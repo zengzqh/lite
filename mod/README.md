@@ -4,6 +4,14 @@
 **解决使用久了存储空间持续膨胀的问题**（缓存只增不减）。
 
 
+> **v6 更新（2026-12-06）**：所有 IP/节点均可使用，无需 VPN。
+> 根因：TikTok Lite 在客户端内置了**沙盒硬阻断链**（sandbox hard block）——
+> 服务端下发 \`sandbox_hard_block_config\`（targetRuleGroupList 命中当前地区或通配 \`*\`）→
+> \`X/4Hm.LC()\` 评估置位 → \`X/4Hm.L()\` → \`TTKNativeNetworkManager.setNativeHardBlockConfig\`
+> → **native 网络层(ttnet)直接拦截请求** → 弹"此地区不可用"。
+> v6 中和整条链（4 个方法全部恒空/恒 false），客户端不再自我阻断任何地区，
+> 配合已有的地区伪装（ID 身份），任何 IP 都能进入并刷视频。
+
 > **v5 更新（2026-12-06）**：跳过强制登录，游客直接刷 TikTok。
 > 补丁点（全部恒返回 false，只关"强制"不关登录功能本身）：
 > - \`MandatoryLoginService.L/LB\`（classes4）：入口 key 强制登录判定、新安装强制登录判定
@@ -41,6 +49,7 @@
 | `classes2.dex` | v4：设备注册采集器 `X/3mn` 的 SIM/Locale 回退 → Region 常量 |
 | `classes3.dex` | v4：主地区解析器 `X/6CX.L()` → Region 常量（所有地区门禁恒通过）<br>v5：`NewUserJourneyService.L/LBL/LCC` → 恒 false（跳过新用户强制登录旅程） |
 | `classes4.dex` | v5：`MandatoryLoginService.L/LB` → 恒 false（跳过强制登录墙） |
+| `classes2.dex`(v6) | 沙盒硬阻断链中和：`X/4Hm.LC/L/LB` + `TTKNativeNetworkManager.setNativeHardBlockConfig` → 恒空/恒 false（所有地区不再被客户端自我阻断） |
 
 ### 触发时机
 - **App 启动**（onCreate 注入，任何异常被 try/catch 吞掉，绝不影响 App）
