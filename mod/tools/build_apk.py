@@ -75,6 +75,8 @@ def collect_entries():
     #     classes3.dex 由 classes3_orig 重建（仅 onCreate 注入）。
     entries["classes.dex"] = open(
         os.path.join(WORK, "classes1_new.dex"), "rb").read()
+    entries["classes2.dex"] = open(
+        os.path.join(WORK, "classes2_new.dex"), "rb").read()
     entries["classes3.dex"] = open(
         os.path.join(WORK, "classes3_new.dex"), "rb").read()
     entries["classes16.dex"] = open(
