@@ -4,6 +4,12 @@
 **解决使用久了存储空间持续膨胀的问题**（缓存只增不减）。
 
 
+> **v5 更新（2026-12-06）**：跳过强制登录，游客直接刷 TikTok。
+> 补丁点（全部恒返回 false，只关"强制"不关登录功能本身）：
+> - \`MandatoryLoginService.L/LB\`（classes4）：入口 key 强制登录判定、新安装强制登录判定
+> - \`NewUserJourneyService.L/LBL/LCC\`（classes3）：新用户强制旅程（NUJ）三个入口
+> 正常的登录/注册功能不受影响（想登录随时可登录）。
+
 > **v4 更新（2026-12-06）**：修复"此地区 TikTok Lite 不可用"。
 > 根因：地区可用性由服务端按 IP + 设备地区参数判定（日本不在 TikTok Lite 开放市场）。
 > v4 新增 **地区伪装组件**（`bin.mt.janitor.Region`，默认印尼 ID）：
@@ -33,7 +39,8 @@
 | `classes16.dex` | 新增：`Janitor`（清理核心）、`Worker`（后台线程）、`JanitorReceiver`（广播入口）、`Region`（地区伪装配置：REGION=ID, MCCMNC=51010，改这一个文件即可切换目标地区） |
 | `classes.dex` | v4：地区漏斗 `X/0qy`(SIM/运营商/网络国家)、`X/0r0`(Locale)、`X/2Fp`(AppLog) → Region 常量 |
 | `classes2.dex` | v4：设备注册采集器 `X/3mn` 的 SIM/Locale 回退 → Region 常量 |
-| `classes3.dex` | v4：主地区解析器 `X/6CX.L()` → Region 常量（所有地区门禁恒通过） |
+| `classes3.dex` | v4：主地区解析器 `X/6CX.L()` → Region 常量（所有地区门禁恒通过）<br>v5：`NewUserJourneyService.L/LBL/LCC` → 恒 false（跳过新用户强制登录旅程） |
+| `classes4.dex` | v5：`MandatoryLoginService.L/LB` → 恒 false（跳过强制登录墙） |
 
 ### 触发时机
 - **App 启动**（onCreate 注入，任何异常被 try/catch 吞掉，绝不影响 App）

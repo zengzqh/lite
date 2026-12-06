@@ -79,6 +79,8 @@ def collect_entries():
         os.path.join(WORK, "classes2_new.dex"), "rb").read()
     entries["classes3.dex"] = open(
         os.path.join(WORK, "classes3_new.dex"), "rb").read()
+    entries["classes4.dex"] = open(
+        os.path.join(WORK, "classes4_new.dex"), "rb").read()
     entries["classes16.dex"] = open(
         os.path.join(WORK, "classes16.dex"), "rb").read()
 
