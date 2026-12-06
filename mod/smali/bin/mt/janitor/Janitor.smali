@@ -25,7 +25,7 @@
     :try_start_0
     const-string v1, "Janitor: kick"
 
-    invoke-static {v1}, Landroid/util/Log;->i(Ljava/lang/String;Ljava/lang/String;)I
+    invoke-static {v1, v1}, Landroid/util/Log;->i(Ljava/lang/String;Ljava/lang/String;)I
 
     invoke-virtual {p0}, Landroid/content/Context;->getApplicationContext()Landroid/content/Context;
 
@@ -569,7 +569,7 @@
     :try_start_0
     const-string v10, "Janitor: run"
 
-    invoke-static {v10}, Landroid/util/Log;->i(Ljava/lang/String;Ljava/lang/String;)I
+    invoke-static {v10, v10}, Landroid/util/Log;->i(Ljava/lang/String;Ljava/lang/String;)I
 
     invoke-static {}, Ljava/lang/System;->currentTimeMillis()J
 
@@ -685,7 +685,7 @@
     :cond_after_l
     const-string v2, "Janitor: done"
 
-    invoke-static {v2}, Landroid/util/Log;->i(Ljava/lang/String;Ljava/lang/String;)I
+    invoke-static {v2, v2}, Landroid/util/Log;->i(Ljava/lang/String;Ljava/lang/String;)I
     :try_end_0
     .catchall {:try_start_0 .. :try_end_0} :catch_0
 

@@ -1,46 +1,44 @@
 #!/usr/bin/env python3
-"""Repackage the TikTok Lite GO mod APK from the 3 source zips.
+"""Assemble + align + sign the modified TikTok Lite GO APK from the 3 source zips.
 
-Usage:
-  python3 build_apk.py --src <dir with the 3 zips> --work <workdir> [--out out.apk]
-
-Steps:
-  1. Collect entries from tiktok.zip / assets.zip / classes附包.zip
-  2. Apply overrides: patched AndroidManifest.xml + classes15.dex (with janitor merged)
-  3. Write a zipalign-style APK (resources.arsc STORED + 4-byte aligned, required
-     for targetSdk >= 30 installs)
-  4. (signing) run: java -jar apksigner.jar sign --ks mod/tools/mod-signkey.p12 ...
-
-The manifest patch (axml_edit.py) and the classes15 dex merge (smali) must be run
-first; see mod/README.md for the full pipeline.
+- assets.zip        -> assets/**
+- classes附包.zip   -> classes*.dex
+- tiktok.zip        -> everything else (manifest, res, lib, resources.arsc, root files)
+Overrides: patched AndroidManifest.xml, classes15.dex with the storage janitor merged.
 """
-import argparse
 import os
 import struct
 import sys
+import time
 import zlib
 import zipfile
 
-DOS_TIME = (12 << 11) | (0 << 5) | 0
-DOS_DATE = ((2026 - 1980) << 9) | (12 << 5) | 6
+SRC = "/home/user/lite"
+WORK = "/tmp/work"
+OUT_UNSIGNED = os.path.join(WORK, "tiktok_lite_unsigned.apk")
+OUT_ALIGNED = os.path.join(WORK, "tiktok_lite_aligned.apk")
+
+DOS_TIME = (2026 - 1980) << 9 | 12 << 5 | 6
+DOS_DATE = 6 << 11 | 12 << 5 | 6  # fixed timestamp (y/m/d bits)
 
 SIG_EXTS = (".SF", ".RSA", ".DSA", ".EC")
 
 
-def norm(entry):
+def norm(zipname, entry):
+    """Strip the single top-level folder from each source zip."""
     entry = entry.replace("\\", "/")
-    if "/" not in entry:
-        return None
-    top, rest = entry.split("/", 1)
-    return rest or None
+    top, rest = entry.split("/", 1) if "/" in entry else (entry, "")
+    if rest == "":
+        return None  # the top-level folder entry itself
+    return rest
 
 
-def collect_entries(src_dir, patched_manifest, patched_classes15):
-    entries = {}
+def collect_entries():
+    entries = {}  # name -> (data, method_hint)
 
-    z = zipfile.ZipFile(os.path.join(src_dir, "tiktok.zip"))
+    z = zipfile.ZipFile(os.path.join(SRC, "tiktok.zip"))
     for info in z.infolist():
-        name = norm(info.filename)
+        name = norm("tiktok", info.filename)
         if name is None:
             continue
         if name == "META-INF/MANIFEST.MF" or (
@@ -48,29 +46,38 @@ def collect_entries(src_dir, patched_manifest, patched_classes15):
             and "/" not in name[len("META-INF/"):]
             and name.endswith(SIG_EXTS)
         ):
-            continue  # strip old signature files
+            continue  # old signatures
         entries[name] = z.read(info.filename)
 
-    z = zipfile.ZipFile(os.path.join(src_dir, "assets.zip"))
+    z = zipfile.ZipFile(os.path.join(SRC, "assets.zip"))
     for info in z.infolist():
-        name = norm(info.filename)
+        name = norm("assets", info.filename)
         if name is None:
             continue
         if name in entries:
             raise SystemExit("duplicate entry: " + name)
         entries[name] = z.read(info.filename)
 
-    z = zipfile.ZipFile(os.path.join(src_dir, "classes附包.zip"))
+    z = zipfile.ZipFile(os.path.join(SRC, "classes附包.zip"))
     for info in z.infolist():
-        name = norm(info.filename)
+        name = norm("classes附包", info.filename)
         if name is None:
             continue
         if name in entries:
             raise SystemExit("duplicate entry: " + name)
         entries[name] = z.read(info.filename)
 
-    entries["AndroidManifest.xml"] = open(patched_manifest, "rb").read()
-    entries["classes15.dex"] = open(patched_classes15, "rb").read()
+    # ---- overrides ----
+    entries["AndroidManifest.xml"] = open(
+        os.path.join(WORK, "AndroidManifest_patched.xml"), "rb").read()
+    # v2: classes15.dex 保持原字节（签名杀手绝不动）；
+    #     清理器放入新的 classes16.dex；
+    #     classes3.dex 由 classes3_orig 重建（仅 onCreate 注入）。
+    entries["classes3.dex"] = open(
+        os.path.join(WORK, "classes3_new.dex"), "rb").read()
+    entries["classes16.dex"] = open(
+        os.path.join(WORK, "classes16.dex"), "rb").read()
+
     return entries
 
 
@@ -95,17 +102,22 @@ def entry_order(names):
 
 
 def build_zip(entries, out_path):
+    """Zip writer with zipalign-style layout: STORED entries 4-byte aligned."""
     out = bytearray()
     central = bytearray()
     offsets = []
+    n = len(entries)
 
-    for name in entry_order(entries.keys()):
+    order = entry_order(entries.keys())
+    for name in order:
         data = entries[name]
         crc = zlib.crc32(data) & 0xFFFFFFFF
         usize = len(data)
         nameb = name.encode("utf-8")
 
-        store = name == "resources.arsc"  # must be uncompressed for targetSdk>=30
+        # resources.arsc (and anything already stored) must be STORED for
+        # targetSdk >= 30 installs; everything else deflate.
+        store = name == "resources.arsc"
         if store:
             method = 0
             payload = data
@@ -138,39 +150,32 @@ def build_zip(entries, out_path):
 
     cd_offset = len(out)
     out += central
-    out += struct.pack("<IHHHHIIH", 0x06054B50, 0, 0, len(entries),
-                       len(entries), len(central), cd_offset, 0)
+    out += struct.pack("<IHHHHIIH", 0x06054B50, 0, 0, n, n, len(central),
+                       cd_offset, 0)
     with open(out_path, "wb") as f:
         f.write(out)
     return len(out)
 
 
 def main():
-    ap = argparse.ArgumentParser()
-    ap.add_argument("--src", required=True, help="dir containing the 3 source zips")
-    ap.add_argument("--work", required=True, help="workdir with patched manifest/dex")
-    ap.add_argument("--out", default="tiktok_lite_aligned.apk")
-    args = ap.parse_args()
-
-    entries = collect_entries(
-        args.src,
-        os.path.join(args.work, "AndroidManifest_patched.xml"),
-        os.path.join(args.work, "classes15_new.dex"),
-    )
+    entries = collect_entries()
     print("entries:", len(entries))
-    size = build_zip(entries, args.out)
-    print("wrote", args.out, size, "bytes")
+    size = build_zip(entries, OUT_ALIGNED)
+    print("wrote", OUT_ALIGNED, size, "bytes")
 
-    z = zipfile.ZipFile(args.out)
-    assert z.testzip() is None
+    # quick self-check with zipfile
+    z = zipfile.ZipFile(OUT_ALIGNED)
+    bad = z.testzip()
+    assert bad is None, "bad entry: " + bad
     info = z.getinfo("resources.arsc")
     assert info.compress_type == 0, "arsc must be stored"
-    with open(args.out, "rb") as f:
+    # data offset alignment check for arsc
+    with open(OUT_ALIGNED, "rb") as f:
         f.seek(info.header_offset + 26)
         fnlen, exlen = struct.unpack("<HH", f.read(4))
         data_off = info.header_offset + 30 + fnlen + exlen
     assert data_off % 4 == 0, "arsc not aligned"
-    print("zip self-check OK; resources.arsc STORED + aligned")
+    print("zip self-check OK; arsc stored+aligned at", data_off)
 
 
 if __name__ == "__main__":

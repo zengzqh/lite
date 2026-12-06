@@ -285,11 +285,10 @@ def patch_manifest(data, new_application, receiver_cls, actions):
     app_i = find_node(ax, RES_XML_START_ELEMENT_TYPE, "application")
     assert app_i is not None, "application tag not found"
     app_node = ax.nodes[app_i]
-    name_attr = get_android_attr(app_node, pool, "name")
-    assert name_attr is not None, "application android:name missing"
-    assert name_attr.dtype == 3, hex(name_attr.dtype)  # STRING
-    name_attr.raw = pool.add(new_application)
-    name_attr.data = name_attr.raw
+    # NOTE: application android:name is intentionally NOT changed.
+    # (ShellApplication is a final class; a subclass in a rebuilt dex caused
+    #  VerifyError -> instant crash on launch. The janitor hooks in via
+    #  ShellApplication.onCreate patch + manifest receiver instead.)
 
     # ---- find END of application (depth-aware) ----
     depth = 0
@@ -391,7 +390,7 @@ def main():
 
     out = patch_manifest(
         data,
-        "bin.mt.janitor.JanitorApplication",
+        None,  # application name unchanged
         "bin.mt.janitor.JanitorReceiver",
         ["android.intent.action.BOOT_COMPLETED",
          "android.intent.action.MY_PACKAGE_REPLACED",
