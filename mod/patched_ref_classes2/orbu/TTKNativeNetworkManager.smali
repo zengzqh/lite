@@ -752,9 +752,27 @@
 .method public static native setNativeDebug(Z)V
 .end method
 
-# patched v6: native hard-block arming disabled
 .method public static setNativeHardBlockConfig(ZZZLjava/util/List;Ljava/util/List;)V
-    .registers 6
+    .registers 7
+    .annotation system Ldalvik/annotation/Signature;
+        value = {
+            "(ZZZ",
+            "Ljava/util/List<",
+            "Ljava/lang/Integer;",
+            ">;",
+            "Ljava/util/List<",
+            "Ljava/lang/String;",
+            ">;)V"
+        }
+    .end annotation
+
+    sget-object v0, Lcom/orbu/core/init/TTKNativeNetworkManager;->pool:Ljava/util/concurrent/ExecutorService;
+
+    new-instance v1, LX/4Hn;
+
+    invoke-direct/range {v1 .. v6}, LX/4Hn;-><init>(ZZZLjava/util/List;Ljava/util/List;)V
+
+    invoke-interface {v0, v1}, Ljava/util/concurrent/ExecutorService;->submit(Ljava/lang/Runnable;)Ljava/util/concurrent/Future;
 
     return-void
 .end method
