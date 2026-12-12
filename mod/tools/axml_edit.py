@@ -441,6 +441,8 @@ def main():
     ap.add_argument("dst")
     ap.add_argument("--version-code", default=None)
     ap.add_argument("--version-name", default=None)
+    ap.add_argument("--no-chooser", action="store_true",
+                    help="do not add the ChooserActivity <activity> node")
     args = ap.parse_args()
     data = open(args.src, "rb").read()
 
@@ -461,7 +463,7 @@ def main():
         ["android.intent.action.BOOT_COMPLETED",
          "android.intent.action.MY_PACKAGE_REPLACED",
          "bin.mt.janitor.ALARM"],
-        activity_cls="bin.mt.janitor.ChooserActivity",
+        activity_cls=None if args.no_chooser else "bin.mt.janitor.ChooserActivity",
     )
     open(args.dst, "wb").write(out)
     print("written", args.dst, len(out), "bytes (roundtrip:", len(rt), "bytes)")

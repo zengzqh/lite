@@ -2,12 +2,12 @@
 .super Ljava/lang/Object;
 .source "Lock.smali"
 
-# v10: hard storage lock. When the managed cache dirs total >= 175 MB
-# (user-requested threshold), wipe them and WRITE-PROTECT the directories
-# (chmod r-x) so the app can no longer create cache files - storage growth
-# is force-disabled. Once locked, every pass re-asserts the lock and keeps
-# the dirs empty. Internal + code + external cache dirs only; app databases
-# and files dir are never touched.
+# v12: storage lock. When the managed cache dirs total >= 175 MB
+# (user-requested threshold), WIPE THEM TO EMPTY. Once locked, every janitor
+# pass (10 min foreground / 6h alarm) re-wipes, keeping storage flat.
+# v12 CHANGE: no chmod write-protection anymore - making cache dirs read-only
+# while the app runs can crash native writers (suspected v10/v11 crash factor).
+# Internal + code + external cache dirs only; databases/files dir untouched.
 
 
 # direct methods
@@ -99,13 +99,11 @@
 
     invoke-static {v2}, Lbin/mt/janitor/Lock;->wipeAll(Ljava/io/File;)V
 
-    invoke-static {v2}, Lbin/mt/janitor/Lock;->chmodRO(Ljava/io/File;)V
 
     invoke-static {v3}, Lbin/mt/janitor/Lock;->chmodRW(Ljava/io/File;)V
 
     invoke-static {v3}, Lbin/mt/janitor/Lock;->wipeAll(Ljava/io/File;)V
 
-    invoke-static {v3}, Lbin/mt/janitor/Lock;->chmodRO(Ljava/io/File;)V
 
     const/4 v5, 0x0
 
@@ -122,7 +120,6 @@
 
     invoke-static {v6}, Lbin/mt/janitor/Lock;->wipeAll(Ljava/io/File;)V
 
-    invoke-static {v6}, Lbin/mt/janitor/Lock;->chmodRO(Ljava/io/File;)V
 
     goto :goto_ext2
 
@@ -284,7 +281,6 @@
 
     add-int/lit8 v1, v1, 0x1
 
-    invoke-static {v2}, Lbin/mt/janitor/Lock;->chmodRO(Ljava/io/File;)V
 
     goto :goto_loop
 
