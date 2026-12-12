@@ -2,7 +2,7 @@
 .super Ljava/lang/Object;
 .source "Lock.smali"
 
-# v8: hard storage lock. When the managed cache dirs total >= 225 MB
+# v10: hard storage lock. When the managed cache dirs total >= 175 MB
 # (user-requested threshold), wipe them and WRITE-PROTECT the directories
 # (chmod r-x) so the app can no longer create cache files - storage growth
 # is force-disabled. Once locked, every pass re-asserts the lock and keeps
@@ -83,7 +83,7 @@
     goto :goto_ext
 
     :cond_sized
-    const-wide/32 v9, 0x0e100000
+    const-wide/32 v9, 0x0af00000
 
     cmp-long v6, v7, v9
 

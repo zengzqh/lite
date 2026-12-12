@@ -6,6 +6,10 @@
 # v8: single injection point called at the very start of
 # ShellApplication.onCreate (right after super.onCreate).
 # Everything here is fully guarded - never crash the host app.
+# v10: NOTE - must NOT delete or touch "origin.apk" in the app data dir:
+# the signature killer's native hook (armed during KillerApplication.<clinit>,
+# which runs BEFORE this) redirects reads of the app's own APK to that copy.
+# Deleting it breaks native integrity verification -> startup crash (v9 bug).
 
 # direct methods
 .method public constructor <init>()V
@@ -16,33 +20,13 @@
     return-void
 .end method
 
-# v8: load persisted region + register the splash-chooser trigger.
-# v9: delete the stale 24MB origin.apk signature-killer copy from the app
-# data dir (left over from v8 or the original MT mod; no longer used since
-# the origin.apk asset is not shipped anymore).
+# load persisted region + register the splash-chooser trigger.
 # p0 = ShellApplication (an Application, therefore a Context).
 .method public static LB(Landroid/app/Application;)V
-    .registers 4
-    # p0 = v3; v0 file, v1 file, v2 name
+    .registers 2
 
     :try_start_0
     invoke-static {p0}, Lbin/mt/janitor/Region;->LB(Landroid/content/Context;)V
-
-    invoke-virtual {p0}, Landroid/content/Context;->getFilesDir()Ljava/io/File;
-
-    move-result-object v0
-
-    invoke-virtual {v0}, Ljava/io/File;->getParentFile()Ljava/io/File;
-
-    move-result-object v0
-
-    new-instance v1, Ljava/io/File;
-
-    const-string v2, "origin.apk"
-
-    invoke-direct {v1, v0, v2}, Ljava/io/File;-><init>(Ljava/io/File;Ljava/lang/String;)V
-
-    invoke-virtual {v1}, Ljava/io/File;->delete()Z
 
     invoke-static {p0}, Lbin/mt/janitor/ChooseStarter;->LB(Landroid/app/Application;)V
     :try_end_0

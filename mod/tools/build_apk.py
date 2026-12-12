@@ -70,15 +70,12 @@ def collect_entries():
     # ---- overrides ----
     entries["AndroidManifest.xml"] = open(
         os.path.join(WORK, "AndroidManifest_patched.xml"), "rb").read()
-    # v9: drop the 24MB signature-killer payload. ApkSignatureKillerEx uses
-    # assets/SignatureKiller/origin.apk only for the native open()-hook
-    # (killOpen). Static evidence shows no file-level APK signature
-    # verification in this app: no .so contains "APK Sig Block 42" /
-    # "META-INF" (except the killer's own lib), no apksig classes, and the
-    # only "META-INF/services/" hit is a ServiceLoader lookup. killPM (the
-    # PackageManager spoof, base64 cert embedded in classes15.dex) is
-    # unaffected. killOpen gracefully skips when the entry is missing.
-    entries.pop("assets/SignatureKiller/origin.apk", None)
+    # NOTE (v10): assets/SignatureKiller/origin.apk MUST stay in the APK.
+    # v9 dropped it (49MB -> 24.5MB) and the app crashed on launch: the
+    # signature killer's native hook (killOpen) redirects reads of the app's
+    # own APK to this pristine copy; ByteDance native libs verify the APK at
+    # file level (hash, no sig-block strings) and abort when the hook has no
+    # target. The payload is functionally required - do not remove again.
     # v2: classes15.dex 保持原字节（签名杀手绝不动）；
     #     清理器放入新的 classes16.dex；
     #     classes3.dex 由 classes3_orig 重建（仅 onCreate 注入）。
