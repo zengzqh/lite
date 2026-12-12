@@ -297,9 +297,10 @@ def set_manifest_version(ax, code, name):
     a_name.data = idx
 
 
-def patch_manifest(data, new_application, receiver_cls, actions):
+def patch_manifest(data, new_application, receiver_cls, actions, activity_cls=None):
     """Set application android:name; add an exported=false receiver with the
-    given intent-filter actions. Returns new binary AXML bytes."""
+    given intent-filter actions. Optionally add a chooser <activity>.
+    Returns new binary AXML bytes."""
     ax = parse_axml(data)
     pool = ax.pool
 
@@ -397,6 +398,39 @@ def patch_manifest(data, new_application, receiver_cls, actions):
     new_nodes.append(elem_end(idx_receiver))
 
     ax.nodes = (ax.nodes[:app_i + 1] + new_nodes + ax.nodes[app_i + 1:])
+
+    # ---- optional chooser activity ----
+    # Attributes must already exist in the pool + resource map (we only reuse
+    # names the original manifest contains): name / exported / theme.
+    if activity_cls:
+        idx_activity = pool.add("activity")
+        idx_act_cls = pool.add(activity_cls)
+        # find any activity element with a theme attr to clone its encoding
+        idx_activity_name = pool.index_of("activity")
+        theme_attr = None
+        for n in ax.nodes:
+            if (n.typ == RES_XML_START_ELEMENT_TYPE
+                    and n.payload.get("name") == idx_activity_name):
+                t = get_android_attr(n, pool, "theme")
+                if t is not None:
+                    theme_attr = t
+                    break
+        act_attrs = [
+            sattr(aname, idx_act_cls),
+            sattr(aexported, idx_false, ref_dtype, ref_data),
+        ]
+        if theme_attr is not None:
+            act_attrs.append(Attr(theme_attr.ns, theme_attr.name,
+                                  theme_attr.raw, theme_attr.vsize,
+                                  theme_attr.dtype, theme_attr.data))
+        act_nodes = [
+            elem_start(idx_activity, act_attrs, flags_src),
+            elem_end(idx_activity),
+        ]
+        # insert right after the <application> start (before the receiver)
+        ax.nodes = (ax.nodes[:app_i + 1] + act_nodes
+                    + ax.nodes[app_i + 1:])
+
     return serialize_axml(ax)
 
 
@@ -427,6 +461,7 @@ def main():
         ["android.intent.action.BOOT_COMPLETED",
          "android.intent.action.MY_PACKAGE_REPLACED",
          "bin.mt.janitor.ALARM"],
+        activity_cls="bin.mt.janitor.ChooserActivity",
     )
     open(args.dst, "wb").write(out)
     print("written", args.dst, len(out), "bytes (roundtrip:", len(rt), "bytes)")

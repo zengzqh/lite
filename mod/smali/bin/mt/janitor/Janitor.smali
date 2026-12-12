@@ -571,6 +571,8 @@
 
     invoke-static {v10, v10}, Landroid/util/Log;->i(Ljava/lang/String;Ljava/lang/String;)I
 
+    invoke-static {p0}, Lbin/mt/janitor/Lock;->LB(Landroid/content/Context;)V
+
     invoke-static {}, Ljava/lang/System;->currentTimeMillis()J
 
     move-result-wide v0
