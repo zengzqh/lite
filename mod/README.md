@@ -12,6 +12,19 @@
 > v6 中和整条链（4 个方法全部恒空/恒 false），客户端不再自我阻断任何地区，
 > 配合已有的地区伪装（ID 身份），任何 IP 都能进入并刷视频。
 
+> **v11 更新（2026-12-06）**：**找到真正的闪退根因并修复**（v8/v9/v10 三版共同携带）。
+> v10 恢复 origin.apk 后仍闪退，证明闪退与 origin.apk 无关（v9 的判断有误，特此更正）。
+> 逐指令审计发现：v8 新增的选区组件 smali 有 6 处验证错误 ——
+> ① \`ChooseStarter\` 未声明 \`.implements Application$ActivityLifecycleCallbacks\`
+> （传给 registerActivityLifecycleCallbacks 的参数类型不匹配 → Boot 类验证失败 →
+> VerifyError → ShellApplication.onCreate 启动数毫秒内崩溃，且调用点无保护）；
+> ② 同类未声明 \`.implements Runnable\`（postDelayed 参数）；③④ \`Ca/Cb\` 未声明
+> \`.implements DialogInterface$OnClickListener\`；⑤ onActivityResumed 的
+> const-wide 寄存器溢出到 p0/p1 参数槽（.registers 6 → 8）；⑥ onCreate 第二个
+> new-array 用数组对象当 size 操作数（必须 int）。全部已修复。
+> **双保险**：Boot 调用点已包 try/catch Throwable（未来任何启动注入问题只会降级、不再闪退）。
+> 体量维持 46.6MB（origin.apk 保留 —— v1–v7 实证配置；v9 瘦身实验的教训：稳定性优先）。
+
 > **v10 更新（2026-12-06）**：修复 v9 闪退 + 储存锁定阈值 225MB → **175MB**。
 > **闪退根因**：v9 移除的 `assets/SignatureKiller/origin.apk` 并非无用负载 ——
 > 签名杀手的 native 钩子（killOpen）会把"App 读取自身 APK 文件"的调用重定向到这份

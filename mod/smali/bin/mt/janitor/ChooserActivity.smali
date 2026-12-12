@@ -125,7 +125,11 @@
 
     sput-object v0, Lbin/mt/janitor/ChooserActivity;->sCodes:[Ljava/lang/String;
 
-    new-array v1, v0, [Ljava/lang/String;
+    # v11 FIX: reload the size into an int register - v0 is already an array
+    # object here and cannot be used as the new-array size operand.
+    const/16 v7, 0xa
+
+    new-array v1, v7, [Ljava/lang/String;
 
     sput-object v1, Lbin/mt/janitor/ChooserActivity;->sLabels:[Ljava/lang/String;
 

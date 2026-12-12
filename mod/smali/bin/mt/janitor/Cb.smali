@@ -3,6 +3,8 @@
 .source "Cb.smali"
 
 # v8: positive-button click -> apply the selection and close.
+# v11 FIX: must declare the interface (passed to setPositiveButton).
+.implements Landroid/content/DialogInterface$OnClickListener;
 
 # instance fields
 .field private ref:Lbin/mt/janitor/ChooserActivity;

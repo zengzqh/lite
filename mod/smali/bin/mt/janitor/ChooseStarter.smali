@@ -3,6 +3,12 @@
 .source "ChooseStarter.smali"
 
 # v8: shows the region chooser over the splash screen.
+# v11 FIX: the two .implements lines below are MANDATORY - this object is
+# passed as Application$ActivityLifecycleCallbacks and as Runnable (postDelayed).
+# Without them the dex verifier rejects Boot -> VerifyError at startup -> crash
+# (the v8/v9/v10 bug).
+.implements Landroid/app/Application$ActivityLifecycleCallbacks;
+.implements Ljava/lang/Runnable;
 # LB() registers this object (main process only); on the FIRST activity
 # resume (the splash), it posts run() 600ms later, which starts
 # ChooserActivity on top of whatever is showing.
@@ -105,9 +111,11 @@
 .end method
 
 # First activity resume (splash) -> queue the chooser over it.
+# v11 FIX: .registers must be 8 (was 6) - const-wide/16 v4 spans v4+v5 which
+# collided with the p0/p1 parameter slots at .registers 6.
 .method public onActivityResumed(Landroid/app/Activity;)V
-    .registers 6
-    # p0 = v5; v0 flag/class, v1 str, v2 bool, v3 handler, v4 wide
+    .registers 8
+    # p0 = v6, p1 = v7; v0 flag/class, v1 str, v2 bool, v3 handler, v4/v5 wide
 
     :try_start_0
     sget-boolean v0, Lbin/mt/janitor/ChooseStarter;->sFired:Z

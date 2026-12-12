@@ -3,6 +3,8 @@
 .source "Ca.smali"
 
 # v8: single-choice item click -> remember the pending index (static).
+# v11 FIX: must declare the interface (passed to setSingleChoiceItems).
+.implements Landroid/content/DialogInterface$OnClickListener;
 
 # direct methods
 .method public constructor <init>()V
