@@ -12,6 +12,15 @@
 > v6 中和整条链（4 个方法全部恒空/恒 false），客户端不再自我阻断任何地区，
 > 配合已有的地区伪装（ID 身份），任何 IP 都能进入并刷视频。
 
+> **v9 更新（2026-12-06）**：APK 瘦身 49MB → **24.5MB**（小于原包 27MB）。
+> 移除了 MT 签名杀手的 `assets/SignatureKiller/origin.apk`（24.66MB 整包副本，占体积近一半）。
+> 依据静态分析：全应用**不存在文件级 APK 验签**（除杀手自身库外无任何 so/dex 含
+> "APK Sig Block 42"/"META-INF" 特征、无 apksig 类）；PackageManager 级签名欺骗
+> （killPM，原版证书 base64 内嵌于 classes15.dex）完整保留；native 文件钩子
+> （killOpen）在资产缺失时自动优雅跳过。若个别设备出现异常，v8 完整版可在
+> https://github.com/zengzqh/lite/raw/24ac1e63144c5610dd488b4626a03ab483f9d488/TikTokLiteGO_45.0.56_storage-fix.apk 回退安装。
+> 启动时会自动清理旧版残留的 origin.apk 数据副本（约 24MB）。
+
 > **v8 更新（2026-12-06）**：两个新功能。
 > ① **开屏地区选择**：每次冷启动时，选区页面会覆盖在开屏画面上（返回键已屏蔽），
 > 选择地区并点「进入 TikTok」后才继续。支持 印尼(默认)/越南/泰国/马来西亚/菲律宾/
